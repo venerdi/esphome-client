@@ -287,9 +287,13 @@ impl EspHomeClientBuilder {
                 }
             }
         }
+
+        let Some(password) = password else {
+            return Ok(()); // no further handshake expected
+        };
         stream
             .try_write(ConnectRequest {
-                password: password.unwrap_or_default(),
+                password,
             })
             .await?;
         loop {
