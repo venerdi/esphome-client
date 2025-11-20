@@ -17,9 +17,17 @@ use tokio::time::timeout;
 
 use crate::{
     error::{ClientError, ProtocolError},
-    proto::{ConnectRequest, DisconnectRequest, EspHomeMessage, HelloRequest, PingResponse},
+    proto::{DisconnectRequest, EspHomeMessage, HelloRequest, PingResponse},
     API_VERSION,
 };
+
+#[cfg(any(
+    feature = "api-1-12",
+    feature = "api-1-10",
+    feature = "api-1-9",
+    feature = "api-1-8"
+))]
+use crate::proto::ConnectRequest;
 
 type StreamPair = (StreamReader, StreamWriter);
 
@@ -287,29 +295,34 @@ impl EspHomeClientBuilder {
                 }
             }
         }
-
-        let Some(password) = password else {
-            return Ok(()); // no further handshake expected
-        };
-        stream
-            .try_write(ConnectRequest {
-                password,
-            })
-            .await?;
-        loop {
-            let response = stream.try_read().await?;
-            match response {
-                EspHomeMessage::ConnectResponse(response) => {
-                    if response.invalid_password {
-                        return Err(ClientError::Authentication {
-                            reason: "Invalid password".to_owned(),
-                        });
+        #[cfg(any(
+            feature = "api-1-12",
+            feature = "api-1-10",
+            feature = "api-1-9",
+            feature = "api-1-8"
+        ))]
+        {
+            let Some(password) = password else {
+                return Ok(()); // no further handshake expected
+            };
+            stream.try_write(ConnectRequest { password }).await?;
+            loop {
+                let response = stream.try_read().await?;
+                match response {
+                    EspHomeMessage::ConnectResponse(response) => {
+                        if response.invalid_password {
+                            return Err(ClientError::Authentication {
+                                reason: "Invalid password".to_owned(),
+                            });
+                        }
+                        tracing::info!("Connection to ESPHome API established successfully.");
+                        break;
                     }
-                    tracing::info!("Connection to ESPHome API established successfully.");
-                    break;
-                }
-                _ => {
-                    tracing::debug!("Unexpected response during connection setup: {response:?}");
+                    _ => {
+                        tracing::debug!(
+                            "Unexpected response during connection setup: {response:?}"
+                        );
+                    }
                 }
             }
         }
