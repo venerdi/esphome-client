@@ -13,7 +13,7 @@ documentation = "https://docs.rs/esphome-client"
 readme = "README.md"
 keywords = ["esphome", "iot", "smart-home", "home-automation", "api"]
 categories = ["network-programming", "api-bindings"]
-rust-version = "1.82"
+#rust-version = "1.82"
 
 [lib]
 
@@ -22,6 +22,8 @@ default = ["discovery"]
 # Enable mDNS service discovery
 discovery = ["dep:mdns-sd", "tokio/rt", "tokio/sync"]
 
+# Use api released with ESPHome 2026.1.0
+api-1-14 = []
 # Use api released with ESPHome 2025.11.0
 api-1-13 = []
 # Use api released with ESPHome 2025.8.0
